@@ -74,12 +74,12 @@ at `openai/codex` tag `rust-v0.166.0`:
 | [AGENTS user instructions](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/context/user_instructions.rs)   | `19980808d1dede5a62a9388cb1f458746334c5c3` | User-role AGENTS content with `# AGENTS.md instructions` and INSTRUCTIONS wrapper |
 | [Context fragment serialization](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/context-fragments/src/fragment.rs) | `f78d2a23988351d103ef5fdc67c46518d85b570b` | Fragment markers and body are concatenated verbatim                               |
 
-Together, the instruction body and fragment serializer establish one
-producer-added LF immediately before `</INSTRUCTIONS>`. Wrapper extraction
-removes only that added LF, preserving the enclosed bundle's own final LF and all
-other content bytes. It does not trim the instruction text.
+That revision adds an LF before `</INSTRUCTIONS>`. The global-only input
+reported in [issue 94](https://github.com/netopsengineer/agents-md-compiler/issues/94)
+has only the bundle's final LF before the tag. The adapter requires the tag on
+its own line and preserves all preceding LFs. The bundle parser consumes the
+required marker LF and leaves any separate wrapper LF outside the bundle.
 
-This is one supported representation, not a claim about every Codex release.
 Positive fixtures use system/developer `input_text` fields or the producer's
 AGENTS user wrapper. Object envelopes and bundles occurring only in arbitrary
 user text, assistant/tool output, metadata, or dictionary keys are negative
