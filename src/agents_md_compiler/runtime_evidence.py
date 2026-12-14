@@ -38,7 +38,7 @@ _END = re.compile(rb"<!-- agents-md-compiler:module-end id=([a-z][a-z0-9-]{0,63}
 _USER_WRAPPER = re.compile(
     r"\A# AGENTS\.md instructions(?: for [^\n]+)?\n\n<INSTRUCTIONS>\n"
 )
-_USER_END = "\n</INSTRUCTIONS>"
+_USER_END_TAG = "</INSTRUCTIONS>"
 MAX_OVERLAP_DIAGNOSTICS = 1000
 """Bound pairwise diagnostic expansion independently of the input byte limit."""
 
@@ -184,11 +184,13 @@ def extract_instruction_evidence(document: object) -> tuple[InstructionEvidence,
                 if not text.startswith("# AGENTS.md instructions"):
                     continue
                 wrapper = _USER_WRAPPER.match(text)
-                if wrapper is None or not text.endswith(_USER_END):
+                if wrapper is None or not text.endswith("\n" + _USER_END_TAG):
                     raise CodexVerificationError(
                         CodexProblem.UNSUPPORTED_EVIDENCE, detail=part_path + ".text"
                     )
-                begin, end = wrapper.end(), len(text) - len(_USER_END)
+                # The LF before the tag may also terminate the last module marker.
+                # Leave all observed LFs for the byte-exact candidate parser.
+                begin, end = wrapper.end(), len(text) - len(_USER_END_TAG)
             try:
                 encoded = text.encode("utf-8", errors="strict")
                 start = len(text[:begin].encode("utf-8"))
