@@ -195,6 +195,8 @@ def test_no_unique_sentinel_does_not_prevent_byte_verification(
         "missing",
         "relocated",
         "truncated",
+        "partial-end",
+        "missing-end",
         "wrong-size",
         "wrong-body-digest",
         "wrong-manifest-digest",
@@ -208,8 +210,12 @@ def test_no_unique_sentinel_does_not_prevent_byte_verification(
         "nested-marker",
     ],
 )
+@pytest.mark.parametrize("role", ["developer", "user"])
 def test_complete_bundle_integrity_rejects_corruption(
-    corruption: str, three_rendered: RenderedBundle, monkeypatch: pytest.MonkeyPatch
+    role: str,
+    corruption: str,
+    three_rendered: RenderedBundle,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data = three_rendered.data
     first, middle, last = (module_block(three_rendered, i) for i in range(3))
@@ -232,6 +238,12 @@ def test_complete_bundle_integrity_rejects_corruption(
             data = data.replace(PYTHON_TEXT.encode(), b"") + PYTHON_TEXT.encode()
         case "truncated":
             data = data[:-35]
+        case "partial-end":
+            data = data[:-35] + b"\n"
+        case "missing-end":
+            data = data.removesuffix(
+                (codex.end_marker(three_rendered.modules[-1]) + "\n").encode()
+            )
         case "wrong-size":
             module = three_rendered.modules[1]
             data = data.replace(
@@ -267,9 +279,12 @@ def test_complete_bundle_integrity_rejects_corruption(
             )
         case _:
             raise AssertionError(corruption)
+    text = data.decode("utf-8")
+    if role == "user":
+        text = f"# AGENTS.md instructions\n\n<INSTRUCTIONS>\n{text}</INSTRUCTIONS>"
     with pytest.raises(CodexVerificationError) as raised:
         verify_document(
-            three_rendered, instruction_document(data.decode("utf-8")), monkeypatch
+            three_rendered, instruction_document(text, role=role), monkeypatch
         )
     result = codex.unverified(raised.value)
     assert result.state is BundleState.RUNTIME_UNVERIFIED
@@ -634,35 +649,58 @@ def test_failure_reporting_keeps_probe_metadata_and_hides_policy_prose(
                 assert line not in serialized
 
 
-def test_agents_wrapper_without_directory_preserves_final_lf(
-    three_rendered: RenderedBundle, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("directory", ["", " for /workspace"])
+@pytest.mark.parametrize("separator", ["", "\n"])
+def test_agents_wrapper_preserves_observed_lfs(
+    directory: str,
+    separator: str,
+    three_rendered: RenderedBundle,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    prefix = "# AGENTS.md instructions\n\n<INSTRUCTIONS>\n"
-    suffix = "\n</INSTRUCTIONS>"
-    text = three_rendered.data.decode("utf-8")
-    result = verify_document(
-        three_rendered,
-        instruction_document(prefix + text + suffix, role="user"),
-        monkeypatch,
-    )
+    prefix = f"# AGENTS.md instructions{directory}\n\n<INSTRUCTIONS>\n"
+    body = three_rendered.data.decode("utf-8") + separator
+    document = instruction_document(prefix + body + "</INSTRUCTIONS>", role="user")
+    (field,) = runtime_evidence.extract_instruction_evidence(document)
+    assert field.data == body.encode("utf-8")
+    assert field.location.byte_start == len(prefix.encode("utf-8"))
+    assert field.location.byte_end == len((prefix + body).encode("utf-8"))
+    result = verify_document(three_rendered, document, monkeypatch)
     assert result.content_verified is True
-    with pytest.raises(CodexVerificationError):
-        verify_document(
-            three_rendered,
-            instruction_document(
-                prefix + text.removesuffix("\n") + suffix, role="user"
-            ),
-            monkeypatch,
+    assert result.modules_verified == 3
+    assert result.selected_bundle_occurrences == 1
+
+
+def test_global_and_project_bundles_verify_in_one_wrapper(
+    three_rendered: RenderedBundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = compiled_of(
+        make_bundle(
+            tmp_path / "project",
+            bundle_id="project",
+            module_texts=(("local", "Project rules.\n"),),
         )
+    ).rendered
+    text = (
+        "# AGENTS.md instructions for /workspace\n\n<INSTRUCTIONS>\n"
+        + three_rendered.data.decode("utf-8")
+        + "\n--- project-doc ---\n\n"
+        + project.data.decode("utf-8")
+        + "</INSTRUCTIONS>"
+    )
+    document = instruction_document(text, role="user")
+    for selected in (three_rendered, project):
+        result = verify_document(selected, document, monkeypatch)
+        assert result.content_verified is True
+        assert result.selected_bundle_occurrences == 1
 
 
-@pytest.mark.parametrize("suffix", ["", "</INSTRUCTIONS>", "\n</INSTRUCTIONS>\n"])
+@pytest.mark.parametrize("suffix", ["\n", "</INSTRUCTIONS>", "\n</INSTRUCTIONS>\n"])
 def test_malformed_agents_wrapper_is_not_normalized(
     suffix: str, three_rendered: RenderedBundle, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     text = (
         "# AGENTS.md instructions for /workspace\n\n<INSTRUCTIONS>\n"
-        + three_rendered.data.decode("utf-8")
+        + three_rendered.data.decode("utf-8").removesuffix("\n")
         + suffix
     )
     with pytest.raises(CodexVerificationError):
