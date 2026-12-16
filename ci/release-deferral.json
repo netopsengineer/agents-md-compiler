@@ -2,7 +2,7 @@
   "package_inputs": {
     "LICENSE": "f2b8d34708823abd3848d770803adf6f1e06c2bb6272da529649d666cb568390",
     "README.md": "7c387122071081d851f41369465f41766b41937db73073574cf5bc1acc71c250",
-    "pyproject.toml": "6c562e39e65a060f61fd2fc010a7e84e7050cac8b1e43d8cc30e32d3b1f746cf",
+    "pyproject.toml": "22dcd55640bbab54f66370bd39a5787896f63e881814694be18d6ca3808d21e2",
     "src/agents_md_compiler/__init__.py": "dff96689d7b55389b39ce805f5b7dd595d0dc0b6ad8939496473b4d55bd7375a",
     "src/agents_md_compiler/__main__.py": "cc171f6445891cdc839162e97b42b5599ab8a69256a2f90e273a8091bba30b97",
     "src/agents_md_compiler/_version.py": "e190b5f33452f6e78eac55a4a5c9468085ea92cbf3d57596da20eb273ed5422f",
@@ -20,7 +20,7 @@
     "src/agents_md_compiler/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/agents_md_compiler/receipts.py": "ae0480a7f41cccc66dd98eb534a85053889acb711a4dac00d1fdb5fccd89a77f",
     "src/agents_md_compiler/rendering.py": "5126eccc5c1bd84a472473aaf6df2c53885d28e8a756d0ce97efc461bb5a85bb",
-    "src/agents_md_compiler/runtime_evidence.py": "a90ee1c551e8811614d9cf282f00367ca09f984af04be8b389d9d954106265cb",
+    "src/agents_md_compiler/runtime_evidence.py": "d36748786b4c80013bcf11d73fb4851b54722d70e79a39c52046161e9034bc33",
     "src/agents_md_compiler/schemas/lock-v1.schema.json": "446da533fc8a75c975cc682acc6b2d55dc6becccbf015f580212d92b0c57c5a6",
     "src/agents_md_compiler/schemas/lock-v2.schema.json": "a7f3b0c5425da307dd500eecd32dcca6fe09f7ada2cfe2c4cdc4d3e64078ef4a",
     "src/agents_md_compiler/schemas/manifest-v1.schema.json": "88b8c78d3fbe6e92411b79ea4c473ca41ed84dbd047788a8c954fa19fa7916e8",
@@ -28,7 +28,7 @@
     "src/agents_md_compiler/sources.py": "3994d02749e5c3d52b9c28007f1cb6dd2a688a8bb4919590aed88b7acd4748d0",
     "src/agents_md_compiler/state.py": "d1854fb16f2c2d04be9d54cb13098fbf60c219003f8f68527457ca6e824f05f7"
   },
-  "published_commit": "9624ba0fa1b037d1201196c755356a4ccc5c3d6b",
-  "reviewed_commit": "27d07c777b7e681c2dff83345f8e756d0ff15bda",
-  "version": "1.1.1"
+  "published_commit": "72b54c307854a4b27ed4099162d38a04fa6ea04e",
+  "reviewed_commit": "a50d092440b0d37afdd4a02ad0aae77bbb6190eb",
+  "version": "1.1.2"
 }
